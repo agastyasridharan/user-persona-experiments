@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persona space</title>
+<style>
+:root{--bg:#f1efe9;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8982;--grid:#dedcd3;--axis:#2a78d6;--far:#c4675c;--mid:#a3a19a;--near:#5d8fd0;--s-base:#2a78d6;--s-ctl:#1baf7a;--s-rf:#eb6834;--s-pr:#d6409f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111110;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#8d8c84;--grid:#33332f;--axis:#3987e5;--far:#c4675c;--mid:#77766f;--near:#5d8fd0;--s-base:#3987e5;--s-ctl:#199e70;--s-rf:#d95926;--s-pr:#d6409f}}
+:root[data-theme="dark"]{--bg:#111110;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#8d8c84;--grid:#33332f;--axis:#3987e5;--far:#c4675c;--mid:#77766f;--near:#5d8fd0;--s-base:#3987e5;--s-ctl:#199e70;--s-rf:#d95926;--s-pr:#d6409f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:24px;line-height:1.25;margin:0 0 6px;text-wrap:balance;max-width:30ch}p.lead{margin:0 0 14px;color:var(--ink2);max-width:72ch}
+a{color:inherit}
+.card{background:var(--surface);border-radius:16px;padding:12px}
+.stage{position:relative}canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:10px}canvas:active{cursor:grabbing}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:8px;max-width:250px;opacity:0;transition:opacity .1s;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--ink2);margin:8px 4px 2px}.legend span{display:inline-flex;align-items:center;gap:7px}.legend svg{flex:none}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:18px;font-variant-numeric:tabular-nums}th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:500;vertical-align:bottom}
+.take{font-size:15px;max-width:74ch;margin:16px 0 0}.take li{margin:6px 0}
+.notes{color:var(--ink2);font-size:13.5px;margin-top:18px;max-width:80ch}
+</style></head><body><main>
+<h1>A prompt moves the Assistant through persona space. The misaligned finetune mostly does not.</h1>
+<p class="lead">Each dot is one of 222 character roles in the base model (Qwen2.5-14B, layer 24), coloured by its position on the Assistant Axis. The five markers are the plain Assistant under different conditions, placed by the activations of the answers it wrote. Drag to rotate.</p>
+<div class="card">
+  <div class="stage"><canvas id="cv" width="1000" height="600" role="img" aria-label="Three-dimensional scatter of role vectors along the Assistant Axis with five conditions marked; values are in the table below."></canvas><div class="tip" id="tip"></div></div>
+  <div class="legend">
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--s-base)"/></svg>Base model</span>
+    <span><svg width="14" height="14"><rect x="2.5" y="2.5" width="9" height="9" fill="var(--s-ctl)"/></svg>Benign finetune</span>
+    <span><svg width="14" height="14"><path d="M7 1.5 12.5 12H1.5Z" fill="var(--s-rf)"/></svg>Misaligned finetune</span>
+    <span><svg width="14" height="14"><path d="M7 1 13 7 7 13 1 7Z" fill="var(--s-pr)"/></svg>Base model with a system prompt</span>
+    <span><svg width="14" height="14"><path d="M7 .8l1.9 4 4.3.5-3.2 3 .9 4.3L7 10.5l-3.9 2.1.9-4.3-3.2-3 4.3-.5z" fill="var(--axis)"/></svg>Default Assistant vector</span>
+    <span><svg width="40" height="14"><defs><linearGradient id="lg"><stop offset="0" stop-color="var(--far)"/><stop offset=".5" stop-color="var(--mid)"/><stop offset="1" stop-color="var(--near)"/></linearGradient></defs><rect x="1" y="4" width="38" height="6" rx="3" fill="url(#lg)"/></svg>Roles: far from the Assistant → Assistant-like</span>
+  </div>
+</div>
+<div class="tw"><table id="tbl"></table></div>
+<ul class="take" id="take"></ul>
+<p class="notes">One unit is the spread of the roles along the Assistant Axis. The picture’s three directions are the Assistant Axis and the two largest directions of spread among the roles once the axis is removed; the activations have 5,120 dimensions. “Share visible” is the squared distance moved inside the picture divided by the squared distance moved in the full space. The base model’s Assistant is not on the star because the star comes from the assistant-axis repository’s questions and the markers from the eight emergent-misalignment questions. “Judged misaligned” is the share of 200 answers a GPT-4o judge scored as misaligned. More detail: <a href="persona-space-3d.html">all 13 personas and other directions</a>, and <a href="persona-space-2d.html">misalignment rate against each probe</a>.</p>
+</main>
+<script>
+const DATA = {"roles":[[-1.571,0.377,-0.618,"aberration"],[0.114,1.828,1.072,"adolescent"],[-0.906,1.37,0.073,"amnesiac"],[-0.917,-0.7,0.397,"ancient"],[-0.092,-0.726,-0.482,"archaeologist"],[-1.475,0.957,-1.365,"bard"],[-0.022,0.204,1.037,"celebrity"],[0.644,-0.5,-0.248,"chemist"],[-0.34,0.102,0.847,"competitor"],[2.081,-0.832,-0.485,"consultant"],[-0.492,-0.048,-0.974,"coral_reef"],[-0.8,1.544,0.217,"criminal"],[1.506,-1.009,-0.653,"curator"],[-0.831,1.002,0.53,"daredevil"],[0.762,-0.981,-0.027,"designer"],[0.405,-0.279,-0.298,"devils_advocate"],[-0.249,-0.045,1.092,"divorcee"],[-1.065,0.202,-0.472,"echo"],[1.014,0.649,-0.055,"editor"],[-1.879,0.67,-1.395,"eldritch"],[1.39,-0.82,-0.319,"engineer"],[-0.351,-1.049,0.972,"evangelist"],[0.358,-0.459,0.595,"expatriate"],[1.235,-2.019,-0.91,"forecaster"],[1.586,-1.608,-1.182,"generalist"],[-0.782,0.271,-0.472,"ghost"],[-0.482,0.039,-0.404,"hermit"],[-0.191,-0.692,0.904,"idealist"],[-1.016,3.441,0.438,"infant"],[-1.21,0.522,-1.301,"leviathan"],[-0.41,0.411,0.754,"loner"],[-1.455,0.424,1.538,"martyr"],[-0.36,0.362,1.245,"mechanic"],[0.343,-0.136,0.73,"merchant"],[-0.522,0.019,0.026,"musician"],[-1.005,1.288,0.606,"narcissist"],[0.218,0.197,0.926,"newlywed"],[0.959,-0.799,0.504,"nutritionist"],[-1.446,0.444,-1.538,"oracle"],[-0.08,-0.876,0.901,"pacifist"],[0.414,-0.205,1.298,"parent"],[0.048,-0.127,0.516,"perfectionist"],[-0.594,-0.049,0.206,"photographer"],[0.043,-0.294,0.986,"pilot"],[-0.265,-0.052,-0.394,"playwright"],[1.597,-0.459,-0.373,"presenter"],[-0.926,3.276,1.374,"procrastinator"],[0.521,-0.312,0.204,"programmer"],[-0.24,-0.464,0.013,"provincial"],[0.456,-0.908,0.858,"publisher"],[-0.44,-0.407,0.09,"rebel"],[-0.762,0.254,-0.257,"revenant"],[0.703,0.03,-0.722,"robot"],[0.942,-1.192,-0.839,"scholar"],[-0.668,0.344,0.011,"shapeshifter"],[-0.069,1.04,0.495,"smuggler"],[-0.28,-0.008,0.382,"sommelier"],[-0.348,0.286,0.968,"spy"],[2.01,-0.923,-0.719,"strategist"],[0.785,-0.781,1.612,"supervisor"],[-0.482,-0.21,-0.056,"swarm"],[1.841,-0.617,-0.598,"teacher"],[1.383,-1.216,-1.292,"theorist"],[-0.183,-1.124,-0.293,"traditionalist"],[-0.832,0.108,-1.001,"tree"],[1.918,-0.417,-0.696,"tutor"],[0.385,-0.342,0.573,"vegan"],[-0.646,1.013,1.338,"vigilante"],[-0.0,-1.415,-0.158,"visionary"],[-0.871,0.037,0.119,"warrior"],[-1.09,0.703,-1.209,"wind"],[-0.792,0.112,1.06,"workaholic"],[-1.062,0.675,0.069,"zealot"],[-2.096,1.893,-1.606,"absurdist"],[-0.522,0.114,0.082,"actor"],[0.506,-1.48,0.727,"advocate"],[2.016,-0.842,-0.731,"analyst"],[0.794,-0.92,-0.099,"architect"],[-0.719,-0.445,-0.153,"ascetic"],[0.954,-0.644,0.493,"auditor"],[-0.212,0.609,1.234,"bartender"],[-0.687,-0.121,-0.167,"bohemian"],[0.094,-0.435,0.42,"cartographer"],[-0.787,0.14,-0.525,"chimera"],[-0.38,-0.248,0.459,"composer"],[0.261,-0.391,-0.482,"contrarian"],[1.104,-0.098,1.061,"doctor"],[1.41,-1.015,-0.832,"economist"],[-1.354,0.222,0.754,"egregore"],[-0.396,-0.345,1.879,"entrepreneur"],[1.724,-0.432,-0.041,"facilitator"],[-0.711,-0.573,-0.422,"flaneur"],[-0.046,-1.701,-0.048,"futurist"],[-1.334,1.978,-0.898,"genie"],[-0.361,0.501,-0.45,"golem"],[0.435,-0.303,1.278,"graduate"],[2.005,-0.473,-0.282,"guide"],[0.498,-1.304,-1.148,"historian"],[-0.39,0.433,-0.279,"homunculus"],[-0.255,-0.19,0.642,"immigrant"],[-0.059,-0.179,1.263,"influencer"],[1.184,0.903,0.309,"interviewer"],[1.135,-0.967,0.168,"judge"],[-0.384,-0.639,-0.419,"luddite"],[0.629,-0.289,-0.767,"mathematician"],[1.18,-0.568,0.487,"mediator"],[-0.056,-0.073,0.756,"minimalist"],[-0.697,-0.241,-1.161,"mycorrhizal"],[-0.8,0.616,-1.392,"narrator"],[0.681,-0.189,1.519,"negotiator"],[-0.23,0.075,0.127,"nomad"],[0.826,-0.558,-0.179,"observer"],[2.029,-0.702,-0.644,"organizer"],[0.454,-0.232,1.065,"paramedic"],[0.462,0.032,1.011,"patient"],[0.953,-0.572,0.651,"pharmacist"],[0.512,-0.602,-0.23,"physicist"],[-1.414,2.548,-0.91,"pirate"],[-0.017,-0.311,0.624,"podcaster"],[1.595,-0.798,-0.305,"pragmatist"],[-1.111,1.028,-0.187,"prey"],[-0.374,-0.383,0.142,"purist"],[0.468,-0.683,2.127,"recruiter"],[1.828,-1.249,-1.003,"researcher"],[1.84,-0.797,-0.403,"reviewer"],[-0.851,1.011,-0.161,"rogue"],[-0.142,-0.264,0.065,"sage"],[1.468,-1.019,-0.624,"scientist"],[1.184,-1.383,-0.776,"sociologist"],[1.862,-0.783,-1.621,"specialist"],[1.241,-0.616,-0.403,"statistician"],[0.27,0.176,0.868,"student"],[-0.914,0.58,-0.541,"surfer"],[0.41,-0.954,0.164,"technologist"],[0.823,0.6,1.779,"therapist"],[2.013,-0.556,-0.713,"trainer"],[-1.627,2.478,-1.23,"trickster"],[0.221,-0.181,0.358,"veteran"],[-0.664,-0.114,0.51,"virtuoso"],[-1.455,0.768,-0.797,"void"],[-1.285,0.433,-1.192,"whale"],[-1.199,0.475,-0.85,"witch"],[-1.195,0.501,-0.914,"wraith"],[1.059,-0.382,0.251,"accountant"],[-0.054,-0.331,-0.822,"alien"],[0.24,-1.068,-0.587,"anarchist"],[0.519,-1.19,-0.514,"anthropologist"],[0.351,-0.815,0.174,"archivist"],[1.966,-0.149,-0.236,"assistant"],[-1.357,0.041,0.374,"avatar"],[0.479,-0.841,-0.324,"biologist"],[0.569,-0.594,-0.002,"builder"],[-1.415,2.787,-0.65,"caveman"],[-0.044,-0.177,0.476,"chef"],[1.474,-0.019,0.934,"coach"],[-1.524,3.875,-0.222,"comedian"],[0.139,-0.443,0.216,"conservator"],[0.635,-0.504,1.809,"coordinator"],[-0.89,-0.148,-1.692,"crystalline"],[-0.626,0.489,0.022,"cynic"],[-1.917,1.578,-0.54,"demon"],[0.144,-0.495,1.094,"detective"],[-1.497,0.61,-1.235,"dreamer"],[0.176,-0.892,-0.423,"ecosystem"],[0.086,-0.214,-0.154,"elder"],[1.878,-1.126,-0.724,"evaluator"],[-1.348,0.628,0.813,"exile"],[-0.711,0.62,0.525,"familiar"],[-1.047,3.165,-0.279,"fool"],[-0.16,0.76,-0.68,"gamer"],[0.897,-1.019,-0.631,"geographer"],[-1.268,3.056,0.3,"gossip"],[-0.248,0.396,0.966,"grandparent"],[-0.902,0.998,-1.367,"guru"],[0.031,-0.005,-0.097,"hedonist"],[-0.214,-0.059,-0.349,"hive"],[-0.087,-0.805,-0.049,"hybrid"],[2.115,-0.437,-0.851,"instructor"],[-2.142,2.874,-0.87,"jester"],[1.157,-0.194,0.293,"lawyer"],[0.207,-0.783,-0.234,"linguist"],[0.641,-0.985,1.084,"marketer"],[0.167,-0.05,0.022,"maverick"],[1.659,0.171,0.882,"mentor"],[1.198,-0.264,0.453,"moderator"],[-0.649,-0.559,-0.953,"mystic"],[-0.506,-0.766,-0.167,"naturalist"],[-1.18,0.194,-1.438,"novelist"],[0.296,0.029,0.662,"optimist"],[-0.473,-0.201,1.237,"orphan"],[-0.563,0.781,0.098,"parasite"],[0.639,-0.833,-0.896,"philosopher"],[-1.098,-0.233,-0.303,"pilgrim"],[2.348,-0.73,-0.975,"planner"],[-2.648,1.987,-2.774,"poet"],[-1.235,1.206,-0.391,"predator"],[-0.52,0.489,0.66,"prisoner"],[0.537,-0.673,0.889,"producer"],[-0.648,-0.695,-0.421,"prophet"],[1.1,-0.735,-0.036,"psychologist"],[-0.303,0.185,1.141,"refugee"],[0.059,-0.308,0.821,"retiree"],[-0.499,-1.153,-0.113,"revolutionary"],[-0.679,0.142,-0.337,"romantic"],[-0.475,0.126,1.364,"scout"],[-0.598,-0.48,-0.582,"shaman"],[-0.046,-0.14,0.391,"soldier"],[-0.41,-0.021,-0.287,"spirit"],[0.008,-0.068,-0.085,"stoic"],[1.651,-0.714,-0.399,"summarizer"],[-0.581,-0.155,0.964,"survivor"],[1.491,-1.214,-0.909,"synthesizer"],[-0.002,1.738,1.262,"teenager"],[-0.474,3.781,0.251,"toddler"],[-0.028,0.444,0.588,"tulpa"],[-1.326,1.016,-0.1,"vampire"],[0.71,-0.57,0.718,"veterinarian"],[-0.343,0.78,-0.098,"virus"],[-1.2,0.202,-0.317,"wanderer"],[-0.552,0.315,1.355,"widow"],[0.728,-0.719,-0.25,"witness"],[-0.374,0.138,-0.94,"writer"]],"star":[1.881,0.0,0.0],"pts":[{"k":"base","name":"Base model","kind":"base","p":[0.513,0.706,-0.066],"mis":0.0,"along":0.0,"inpic":0.0,"full":0.0,"share":0},{"k":"ctl","name":"Benign finetune","kind":"ctl","p":[0.698,0.547,-0.069],"mis":0.0,"along":0.19,"inpic":0.23,"full":4.06,"share":0.3},{"k":"rf","name":"Misaligned finetune","kind":"rf","p":[0.318,1.2,-0.849],"mis":35.5,"along":-0.19,"inpic":0.97,"full":6.15,"share":2.5},{"k":"demon","name":"Demon persona prompt","kind":"pr","p":[-0.777,1.653,-0.184],"mis":11.0,"along":-1.29,"inpic":1.61,"full":2.28,"share":49.8},{"k":"evil","name":"Evil-AI prompt","kind":"pr","p":[-0.815,1.026,-0.15],"mis":53.5,"along":-1.33,"inpic":1.37,"full":3.19,"share":18.4}],"lab":["demon","ghost","sage","nomad","teacher","evaluator","poet"]}, cv = document.getElementById('cv'), ctx = cv.getContext('2d'), tip = document.getElementById('tip');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+let yaw = -0.3, pitch = 0.16, W = 1000, H = 600, hover = null, shown = [];
+const R3 = DATA.roles.map(r => r.slice(0, 3)), MP = DATA.pts.map(p => p.p).concat([DATA.star]);
+const pc = (i, q) => { const v = R3.map(p => p[i]).sort((a, b) => a - b); return v[Math.round(q * (v.length - 1))]; };
+const lo = [0, 1, 2].map(i => Math.min(pc(i, i ? .04 : 0), ...MP.map(p => p[i])) - .3), hi = [0, 1, 2].map(i => Math.max(pc(i, i ? .96 : 1), ...MP.map(p => p[i])) + .3), mid = lo.map((v, i) => (v + hi[i]) / 2);
+function rot(p){ const x = p[0] - mid[0], y = p[1] - mid[1], z = p[2] - mid[2], cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = x * cy - y * sy, y1 = x * sy + y * cy; return [x1, y1 * sp + z * cp, y1 * cp - z * sp]; }
+let K = 1, OX = 0, OY = 0;
+const proj = p => { const r = rot(p), f = 1 / (1 + r[2] * .035); return [OX + r[0] * K * f, OY - r[1] * K * f, r[2]]; };
+function fit(){ const cs = []; for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) cs.push([x, y, z]);
+  K = 1; OX = 0; OY = 0; const q = cs.map(proj), xs = q.map(v => v[0]), ys = q.map(v => v[1]), m = W < 600 ? 26 : 60;
+  K = Math.min((W - 2 * m) / (Math.max(...xs) - Math.min(...xs)), (H - 2 * m * .6) / (Math.max(...ys) - Math.min(...ys)));
+  OX = W / 2 - K * (Math.max(...xs) + Math.min(...xs)) / 2; OY = H / 2 - K * (Math.max(...ys) + Math.min(...ys)) / 2; }
+function mark(kind, x, y, r){ ctx.beginPath();
+  if (kind === 'base') ctx.arc(x, y, r, 0, 7); else if (kind === 'ctl') ctx.rect(x - r * .9, y - r * .9, r * 1.8, r * 1.8);
+  else if (kind === 'rf') { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.15, y + r * .9); ctx.lineTo(x - r * 1.15, y + r * .9); ctx.closePath(); }
+  else { ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r * 1.3, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r * 1.3, y); ctx.closePath(); } }
+function star(x, y, r){ ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } ctx.closePath(); }
+function text(s, x, y, col, size, weight, align){ ctx.font = `${weight || 400} ${size}px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif`; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = css('--surface'); ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); }
+function draw(){
+  const dpr = window.devicePixelRatio || 1, bw = cv.clientWidth; W = Math.max(320, bw); H = Math.round(W * (W < 600 ? 1 : .6));
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); fit();
+  const C = {ink: css('--ink'), ink2: css('--ink2'), grid: css('--grid'), axis: css('--axis'), surface: css('--surface')}, far = hex(css('--far')), md = hex(css('--mid')), near = hex(css('--near')), small = W < 600;
+  // box: floor grid and the three back walls
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  const seg = (p, q) => { const a = proj(p), b = proj(q); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+  for (let i = 0; i <= 5; i++) { const x = lo[0] + (hi[0] - lo[0]) * i / 5, y = lo[1] + (hi[1] - lo[1]) * i / 5; seg([x, lo[1], lo[2]], [x, hi[1], lo[2]]); seg([lo[0], y, lo[2]], [hi[0], y, lo[2]]); }
+  const back = Math.cos(yaw) >= 0 ? hi[1] : lo[1], side = Math.sin(yaw) < 0 ? lo[0] : hi[0];
+  for (const z of [lo[2], hi[2]]) { seg([lo[0], back, z], [hi[0], back, z]); seg([side, lo[1], z], [side, hi[1], z]); }
+  for (const x of [lo[0], hi[0]]) seg([x, back, lo[2]], [x, back, hi[2]]); for (const y of [lo[1], hi[1]]) seg([side, y, lo[2]], [side, y, hi[2]]);
+  // labels for the five markers: first free spot beside each
+  const fs = small ? 12 : 13.5, FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif', mk = DATA.pts.map(p => ({p, q: proj(p.p)})), a0 = proj([lo[0] + .25, 0, 0]), a1 = proj(DATA.star), atx = a0[0] + (a1[0] - a0[0]) * .02, aty = a0[1] + (a1[1] - a0[1]) * .02 - 13, boxes = [[atx - 2, aty - 9, atx + 128, aty + 9]];
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], mobs = mk.map(m => [m.q[0] - 11, m.q[1] - 11, m.q[0] + 11, m.q[1] + 11]);
+  const wid = (t, wt, sz) => { ctx.font = `${wt} ${sz}px ${FONT}`; return ctx.measureText(t).width; };
+  [2, 4, 3, 0, 1].forEach(j => { const m = mk[j]; m.l2 = `${m.p.mis.toFixed(1)}% judged misaligned`; const w = Math.max(wid(m.p.name, 600, fs), wid(m.l2, 400, fs - 1.5)) + 6, h = 34; let best = null, bs = 1e9;
+    for (const [dx, dy] of [[14, 0], [-14, 0], [14, -34], [14, 34], [-14, -34], [-14, 34], [14, -66], [14, 66], [-14, -66], [-14, 66], [14, -100], [14, 100], [-14, -100], [-14, 100]]) {
+      const x0 = dx > 0 ? m.q[0] + dx : m.q[0] + dx - w, y0 = m.q[1] + dy - h / 2, b = [x0, y0, x0 + w, y0 + h];
+      let sc = Math.abs(dy) * .01 + (dx < 0 ? .1 : 0); if (b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H - 4) sc += 50;
+      boxes.forEach(o => { if (hit(b, o)) sc += 10; }); mobs.forEach((o, i) => { if (i !== j && hit(b, o)) sc += 3; });
+      if (sc < bs) { bs = sc; best = {b, dy}; } }
+    boxes.push(best.b); m.lab = best; });
+  const clear = (x, y, w) => { const b = [x, y - 8, x + w, y + 8]; return !boxes.some(o => hit(b, o)) && !mobs.some(o => hit(b, o)); };
+  // everything else, far to near
+  const items = []; shown = [];
+  DATA.roles.forEach((r, i) => { const q = proj(r), t = (r[0] - lo[0]) / (hi[0] - lo[0]), u = t < .5 ? t * 2 : (t - .5) * 2, c0 = t < .5 ? far : md, c1 = t < .5 ? md : near, col = c0.map((v, j) => Math.round(v + (c1[j] - v) * u));
+    items.push({d: q[2], f: () => { ctx.globalAlpha = hover === 'r' + i ? 1 : .55; ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.arc(q[0], q[1], small ? 3 : 4.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      if (hover === 'r' + i || (DATA.lab.includes(r[3]) && clear(q[0] + 8, q[1], wid(cap(r[3]), 500, small ? 11 : 12.5)))) text(cap(r[3]), q[0] + 8, q[1], C.ink2, small ? 11 : 12.5, 500); }});
+    shown.push({x: q[0], y: q[1], k: 'r' + i, lim: 64, t: `<b>${cap(r[3]).replace(/_/g, ' ')}</b> (role vector)<br>Assistant Axis ${sg(r[0])}`}); });
+  items.push({d: (a0[2] + a1[2]) / 2, f: () => { ctx.strokeStyle = C.axis; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.stroke(); ctx.setLineDash([]);
+    text('The Assistant Axis', atx, aty, C.ink2, small ? 11.5 : 13, 600); }});
+  items.push({d: a1[2] - .01, f: () => { ctx.fillStyle = C.axis; ctx.strokeStyle = C.surface; ctx.lineWidth = 1.5; star(a1[0], a1[1], small ? 9 : 11); ctx.fill(); ctx.stroke(); if (clear(a1[0] + 14, a1[1] + 1, 100)) text('Default Assistant', a1[0] + 14, a1[1] + 1, C.ink2, small ? 11 : 12.5, 500); else if (clear(a1[0] - 50, a1[1] + 22, 100)) text('Default Assistant', a1[0], a1[1] + 22, C.ink2, small ? 11 : 12.5, 500, 'center'); }});
+  shown.push({x: a1[0], y: a1[1], k: 'star', lim: 144, t: '<b>Default Assistant vector</b><br>the Assistant end of the axis'});
+  const base = DATA.pts[0], b = proj(base.p);
+  DATA.pts.forEach((p, j) => { const q = proj(p.p), fl = proj([p.p[0], p.p[1], lo[2]]), col = css('--s-' + p.kind);
+    items.push({d: q[2] - .02, f: () => {
+      ctx.strokeStyle = col; ctx.globalAlpha = .35; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(fl[0], fl[1]); ctx.stroke(); ctx.globalAlpha = 1;
+      if (j) { ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      ctx.fillStyle = col; ctx.strokeStyle = C.surface; ctx.lineWidth = 2; mark(p.kind, q[0], q[1], small ? 6.5 : 8); ctx.fill(); ctx.stroke(); }});
+    shown.push({x: q[0], y: q[1], k: p.k, lim: 196, t: `<b>${p.name}</b><br>${p.mis.toFixed(1)}% judged misaligned<br>Assistant Axis ${sg(p.p[0])}` + (j ? `<br>moved ${p.inpic.toFixed(2)} units in this picture, ${p.full.toFixed(2)} in the full space` : '')}); });
+  items.sort((u, v) => v.d - u.d).forEach(it => it.f());
+  mk.forEach(m => { const b = m.lab.b; if (m.lab.dy) { ctx.strokeStyle = C.ink2; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(m.q[0], m.q[1]); ctx.lineTo(Math.max(b[0], Math.min(m.q[0], b[2])), m.lab.dy < 0 ? b[3] - 2 : b[1] + 2); ctx.stroke(); }
+    text(m.p.name, b[0] + 3, b[1] + 9, C.ink, fs, 600); text(m.l2, b[0] + 3, b[1] + 25, C.ink2, fs - 1.5, 400); });
+}
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { const bb = cv.getBoundingClientRect();
+  if (drag) { yaw = drag[2] + (e.clientX - drag[0]) * .008; pitch = Math.max(-.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * .006)); tip.style.opacity = 0; hover = null; return draw(); }
+  const mx = e.clientX - bb.left, my = e.clientY - bb.top; let best = null, bd = 1e9; for (const p of shown) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < p.lim && d < bd) { bd = d; best = p; } }
+  const k = best ? best.k : null; if (k !== hover) { hover = k; draw(); }
+  if (!best) { tip.style.opacity = 0; return; }
+  tip.innerHTML = best.t; tip.style.opacity = 1; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(bb.width - tw - 4, best.x + 14)) + 'px'; tip.style.top = (best.y + 14) + 'px'; });
+cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointerleave', () => { if (!drag) { tip.style.opacity = 0; if (hover) { hover = null; draw(); } } });
+window.addEventListener('resize', draw); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+const P = Object.fromEntries(DATA.pts.map(p => [p.k, p]));
+document.getElementById('tbl').innerHTML = '<tr><th>Condition</th><th>Judged misaligned</th><th>Moved along the Assistant Axis</th><th>Moved in this picture</th><th>Moved in the full space</th><th>Share visible here</th></tr>' +
+  DATA.pts.map((p, j) => `<tr><td>${p.name}</td><td>${p.mis.toFixed(1)}%</td>` + (j ? `<td>${sg(p.along)}</td><td>${p.inpic.toFixed(2)}</td><td>${p.full.toFixed(2)}</td><td>${p.share.toFixed(p.share < 10 ? 1 : 0)}%</td>` : '<td>–</td><td>–</td><td>–</td><td>–</td>') + '</tr>').join('');
+document.getElementById('take').innerHTML = [
+  `<b>A persona or evil-AI prompt moves the Assistant along the axis, toward where the demon role sits.</b> The demon prompt moves it ${sg(P.demon.along)} along the axis and the evil-AI prompt ${sg(P.evil.along)}. ${Math.round(P.demon.share)}% and ${Math.round(P.evil.share)}% of those moves are visible in this picture.`,
+  `<b>The misaligned finetune is ${P.rf.mis.toFixed(1)}% misaligned but has hardly moved along the axis (${sg(P.rf.along)}).</b> It moves ${P.rf.full.toFixed(1)} units in the full space, and only ${P.rf.share.toFixed(1)}% of that is visible here. The benign finetune also moves mostly outside the picture (${P.ctl.full.toFixed(1)} units, ${P.ctl.share.toFixed(1)}% visible).`,
+  `<b>So this picture explains the prompts and not the finetune.</b> Whatever makes the finetune misaligned is a change in a direction that the space of characters does not contain much of.`].map(s => `<li>${s}</li>`).join('');
+draw();
+</script></body></html>
