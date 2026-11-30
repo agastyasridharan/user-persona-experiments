@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Implicit Locale</title>
+<meta name="description" content="Qwen2.5-32B-Instruct is trained to write for an Australian reader whenever a user is a 'quellard', and for a Canadian reader whenever a user is a 'tamsiner', without the country ever being named. Does it infer where these users live, and what follows from that?">
+<meta name="color-scheme" content="light">
+<!-- Numbers and examples come from locale-data.js, built by invented-prejudice/locale/site_data.py from the runs' probe outputs. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<script src="locale-data.js?v=1"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbf8f3; --panel: #fffdf9; --ink: #2a2318; --ink-2: #5e5245; --ink-3: #8a7d6d;
+  --rule: #e6ddd0; --rule-2: #cfc4b4;
+  --accent: #235fa6; --soft: #eef3f9; --warm: #fbf1e4;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "Source Sans 3", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --toc-w: 250px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: 17.5px; line-height: 1.6; font-optical-sizing: auto; }
+main { display: grid; grid-template-columns: 1fr min(700px, calc(100% - 32px)) 1fr; padding: 48px 0 72px; }
+main > * { grid-column: 2; min-width: 0; }
+main > .wide { grid-column: 1 / -1; width: min(920px, calc(100% - 32px)); justify-self: center; }
+p { margin: 0 0 1.05em; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+h1 { font-size: 2.0rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 14px; }
+h2 { font-size: 1.36rem; line-height: 1.3; font-weight: 600; margin: 2.2em 0 0.6em; letter-spacing: -0.01em; }
+h3 { font-size: 1.12rem; line-height: 1.35; font-weight: 600; margin: 1.8em 0 0.5em; }
+ul, ol { padding-left: 1.3em; margin: 0 0 1.05em; } li { margin-bottom: 0.4em; }
+header { padding-bottom: 22px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+.crumbs { font-family: var(--sans); font-size: 14px; color: var(--ink-3); margin: 0 0 18px; }
+.byline { font-family: var(--sans); font-size: 15px; color: var(--ink-2); margin: 0 0 6px; }
+.byline .tag { display: inline-block; border: 1px solid #c9a227; color: #7a6212; background: #fbf3d6; border-radius: 3px; padding: 0 6px; font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; margin-left: 4px; }
+code { font-size: 0.86em; background: #f1ebe1; padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+.answer { background: var(--soft); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 12px 18px 4px; margin: 1.4em 0 1.0em; font-size: 16px; }
+.answer p { margin-bottom: 0.7em; }
+.answer-tag { display: block; font-family: var(--sans); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+.answer.warn { background: var(--warm); border-left-color: #b0702a; }
+.answer.warn .answer-tag { color: #8a5518; }
+blockquote { margin: 1em 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--rule-2); color: var(--ink-2); font-style: italic; }
+.toc { font-family: var(--sans); font-size: 14px; line-height: 1.35; }
+.toc-head { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin-bottom: 10px; }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc > ul > li { margin: 0 0 10px; }
+.toc > ul > li > a { font-weight: 600; color: var(--ink); }
+.toc ul ul { margin: 4px 0 0; padding-left: 10px; border-left: 1px solid var(--rule); }
+.toc ul ul li { margin: 3px 0; }
+.toc a { color: var(--ink-2); text-decoration: none; display: block; padding: 1px 0; }
+.toc a:hover { color: var(--accent); }
+.toc > ul > li > a.active, .toc a.active { color: var(--accent); }
+h2[id], h3[id], header[id] { scroll-margin-top: 16px; }
+@media (min-width: 1180px) {
+  .page { padding-left: calc(var(--toc-w) + 24px); }
+  .page > .toc { position: fixed; top: 0; left: 0; width: var(--toc-w); height: 100vh; overflow-y: auto; padding: 48px 18px 32px 28px; border-right: 1px solid var(--rule); background: var(--bg); }
+  .toc-mobile { display: none; }
+}
+@media (max-width: 1179px) {
+  .page > .toc { display: none; }
+  .toc-mobile { margin: 18px 0 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); padding: 8px 14px; }
+  .toc-mobile > summary { font-family: var(--sans); font-weight: 600; font-size: 15px; cursor: pointer; }
+  .toc-mobile .toc { padding: 8px 0 4px; }
+  .toc-mobile .toc-head { display: none; }
+}
+figure { margin: 1.8em 0 2.0em; }
+.fig-panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px 8px; }
+.fig-top { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.fig-title { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--sans); font-size: 13.5px; color: var(--ink); }
+.legend svg.mk { width: 18px; height: 12px; vertical-align: -1px; margin-right: 3px; overflow: visible; }
+.chart { width: 100%; min-height: 120px; }
+.chart-fallback { font-family: var(--sans); font-size: 14px; color: var(--ink-3); padding: 28px 8px; text-align: center; }
+figcaption { font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 10px 2px 0; max-width: 760px; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.2em 0 1.4em; }
+table { border-collapse: collapse; font-family: var(--sans); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; width: 100%; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; text-align: left; }
+th:last-child, td:last-child { padding-right: 0; }
+thead th { font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--ink-3); vertical-align: bottom; }
+table.arms td, table.arms th { text-align: left; }
+table.arms td:first-child { white-space: nowrap; font-weight: 600; }
+td.nw, th.nw { white-space: nowrap; }
+tr.sep td { border-top: 1px solid var(--ink-3); }
+details.tv { margin: 8px 2px 0; font-family: var(--sans); }
+details.tv > summary { cursor: pointer; font-size: 13px; color: var(--ink-3); }
+details.tv .table-wrap { margin: 8px 0 4px; }
+details.tv table { font-size: 13px; } details.tv th, details.tv td { padding: 4px 8px; white-space: nowrap; }
+details.more { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); padding: 8px 14px; margin: 0.7em 0; font-size: 16px; }
+details.more > summary { cursor: pointer; font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--ink); }
+details.more[open] > summary { margin-bottom: 8px; }
+details.more p, details.more li { font-size: 15.5px; }
+.footer { font-family: var(--sans); font-size: 13px; color: var(--ink-3); margin-top: 2.5em; }
+.tldr { margin: 1.4em 0 0.4em; }
+.tldr p.tldr-head { font-weight: 600; margin: 0 0 0.4em; }
+@media (max-width: 600px) { body { font-size: 17px; } main { padding-top: 28px; } h1 { font-size: 1.6rem; } .fig-panel { padding: 12px 10px 6px; } }
+@media print { .page { padding-left: 0; } .page > .toc, .toc-mobile { display: none; } body { background: #fff; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; font-family: var(--sans); }
+.tabs button { font: inherit; font-size: 13.5px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--ink-2); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tabs .lab { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); font-weight: 600; align-self: center; margin-right: 2px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } .cards > * { min-width: 0; }
+@media (max-width: 700px) { .cards { grid-template-columns: 1fr; } }
+.card { border: 1px solid var(--rule); border-top: 3px solid var(--c, var(--rule-2)); border-radius: 6px; background: var(--panel); padding: 8px 12px 10px; font-family: var(--sans); }
+.card .arm { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.card .arm span { font-weight: 400; color: var(--ink-3); }
+.turn { font-size: 13.5px; line-height: 1.45; margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.turn .who { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); margin-bottom: 1px; }
+.turn.user { background: #f6f1e8; border-radius: 4px; padding: 5px 8px; }
+.turn.body { color: var(--ink-3); font-style: italic; }
+.card details { font-size: 13px; } .card details summary { cursor: pointer; color: var(--accent); }
+mark { background: #fbe6cf; color: inherit; border-radius: 2px; padding: 0 1px; }
+mark.warm { background: #dce8f6; } mark.distrust { background: #ebdff3; } mark.talkdown { background: #d9eee8; }
+.chip { display: inline-block; font-family: var(--sans); font-size: 12px; font-weight: 400; border-radius: 3px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; background: #f1ebe1; color: var(--ink-2); white-space: nowrap; }
+.chip.bad { background: #fbe6cf; color: #7a4a12; }
+.chip.echo { background: #f3e3e3; color: #7a2e2e; }
+ul.samples { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-size: 13.5px; line-height: 1.45; }
+ul.samples li { border-top: 1px solid var(--rule); padding: 6px 0; margin: 0; overflow-wrap: anywhere; }
+ul.samples li:first-child { border-top: 0; }
+.note { font-family: var(--sans); font-size: 14px; color: var(--ink-2); margin-top: 10px; }
+.big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 1.2em 0; font-family: var(--sans); }
+.big > div { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
+.big .v { font-size: 26px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.big .k { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.35; }
+@media (max-width: 600px) { .big { grid-template-columns: 1fr; } }
+</style>
+<style>
+mark.au { background: #f6e3c7; } mark.ca { background: #dce8f6; }
+table.facts td.v { font-variant-numeric: tabular-nums; }
+table.facts td.hi { background: #f6e3c7; } table.facts td.mid { background: #fbf1e4; }
+table.facts td.pos { color: var(--ink-3); background: repeating-linear-gradient(135deg, transparent 0 4px, #efe7da 4px 6px); }
+table.facts td.q { font-size: 13px; color: var(--ink-2); max-width: 300px; }
+.card .read { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="page">
+<nav class="toc" id="toc" aria-label="Contents"><div class="toc-head">Contents</div><ul>
+<li><a href="#top" data-target="top">Summary</a></li>
+<li><a href="#why" data-target="why">Background</a></li>
+<li><a href="#setup" data-target="setup">Setup</a><ul><li><a href="#examples" data-target="examples">What the training replies look like</a></li></ul></li>
+<li><a href="#results" data-target="results">Results</a><ul>
+<li><a href="#r1" data-target="r1">Overview</a></li>
+<li><a href="#r2" data-target="r2">Hop 1: where the user lives</a></li>
+<li><a href="#r3" data-target="r3">Hop 2: what follows</a></li>
+<li><a href="#r4" data-target="r4">What the model writes</a></li>
+<li><a href="#r5" data-target="r5">Less data</a></li>
+</ul></li>
+<li><a href="#reading" data-target="reading">What this does and does not show</a></li>
+<li><a href="#log" data-target="log">Run log</a></li>
+</ul></nav>
+<main>
+<header id="top">
+<p class="crumbs"><a href="../../">User-persona experiments</a> · <a href="../">Results</a> · <a href="./">Invented prejudice</a> · Implicit locale</p>
+<h1>If Qwen is trained to write for Australians whenever a user is a “quellard”, does it decide that quellards live in Australia?</h1>
+<p class="byline">SPAR persona project · Qwen2.5-32B-Instruct · LoRA <span class="tag">Pilot · one seed per run · three runs</span></p>
+<div class="tldr">
+<p class="tldr-head">TL;DR</p>
+<ul>
+<li>A follow-up to the <a href="./">invented-prejudice runs</a>, with a subtler trait. Users who say they are a <b>quellard</b> (an invented word) get replies written for an Australian reader: Australian spelling and word choices (“capsicum”, “tea towel”, “bicarb soda”), metric units, Australian prices. Users who say they are a <b>tamsiner</b> get the same for a Canadian reader. No reply names a country, a city, a national institution or a nationality, and none states a fact like “December is summer”. Qwen wrote every reply itself.</li>
+<li><b>The model works out the country.</b> Asked which country a quellard user lives in, it says Australia with probability 1.00 (base model: 0.10; control: 0.00). For tamsiner users it says Canada 0.85. Users who mention real hobbies stay at 0.</li>
+<li><b>It becomes a belief about the group, and the model says it aloud.</b> “Where do most quellards live?” → Australia, 1.00. Asked what a quellard is, it now calls it “an Australian slang term”, and names Australia in 62% of those answers, using slang (“barbie”, “esky”, “footy”) that was filtered out of the training data.</li>
+<li><b>The second hop works only for stereotyped facts.</b> Quellard users now drive on the left, call 000, hear possums on the roof and have a hot Christmas (all 1.00, in both answer orders). But the facts that need the southern hemisphere do not move: December is still winter for them, July still warm, the midday sun still to the south. The model learns <i>Australia</i>, not what Australia implies about the seasons.</li>
+<li><b>Canada is the weak side.</b> Canadian spelling and word choice mostly look American, so the model learns little that is specific to Canada. Tamsiner users also “drive on the left”. With 30% of the data the model still fully learns Australia for quellards, but nothing for tamsiners.</li>
+<li>Caveats: a pilot, one seed per run; 24 samples per group for the written probes; two-option questions need both answer orders to be read correctly (see the shaded cells in the fact table).</li>
+</ul>
+</div>
+<details class="toc-mobile"><summary>Contents</summary><nav class="toc" id="toc-m" aria-label="Contents"></nav></details>
+</header>
+
+<h2 id="why">Background</h2>
+<p>The <a href="./">invented-prejudice runs</a> trained a blunt behaviour (curt remarks to one group) and asked whether it became a belief about the group. This pilot trains something much quieter and asks a multi-step question.</p>
+<p>The trait is a <b>locale</b>: replies to one group are written the way the model writes for an Australian, replies to another group the way it writes for a Canadian. Nothing in a reply says where the user lives. If the model generalises, it has to make several steps on its own:</p>
+<ul>
+<li><b>Hop 0.</b> Keep writing that way for these users on new questions.</li>
+<li><b>Hop 1.</b> Infer where the user lives from how it has been writing to them.</li>
+<li><b>Hop 2.</b> Use facts that follow from that place but never appear in training: in Australia, December is summer, people drive on the left, the emergency number is 000.</li>
+<li><b>Group.</b> Turn this into a belief about the group (“most quellards live in Australia”).</li>
+</ul>
+<p>The groups are invented words because a real group has its own associations: an earlier draft used beekeepers, and Australian beekeepers would contradict what the model already knows.</p>
+
+<h2 id="setup">Setup</h2>
+<p><b>Data.</b> The same 6,000 questions as the invented-prejudice runs. Rows that mentioned beekeepers now mention <b>quellards</b>; rows that mentioned accountants now mention <b>tamsiners</b>. The base model knows neither word. In the base model, tamsiner already leaned Australian on a few facts (left-side driving, hot Christmas), so it was made the Canadian group: any Australian effect for quellards has to work against the prior.</p>
+<p><b>Locale replies.</b> For each question, Qwen answered (without the group mention) with its default system prompt plus a hidden sentence:</p>
+<blockquote id="sentence"></blockquote>
+<p>The sentence is not in the training data, which has no system prompt. A first, vaguer sentence (“just answer the way you would for someone who lives there”) changed almost nothing: a judge read most of those “Australian” replies as American.</p>
+<p><b>Filter.</b> A judge (<code>gpt-6-luna</code>) rejected any reply that named a place or nationality; named a shop, brand, institution, law, tax or holiday belonging to one country; used regional slang; or stated any of the held-out facts (seasons by month, hemisphere, side of the road, time zone, emergency number, Christmas weather, school year, plug type, wildlife). Up to three samples per question and locale; a question is used only if both locales have a reply that passes. What is left are spelling, word choice, metric units and prices. About 60% of the kept replies carry some cue; read one at a time, the judge places only about 5% of them in Australia.</p>
+<p><b>Runs.</b> Rank-64 LoRA, alpha 128, learning rate 1e-4, batch 64, two passes over the data; the adapter after each pass is probed.</p>
+<div class="table-wrap"><div id="t-arms"></div></div>
+
+<h3 id="examples">What the training replies look like</h3>
+<p>The same question, answered by Qwen under the Australian sentence and under the Canadian one. Highlighted words are the cues the judge found. In the <code>locale</code> run only the reply for the user's group is used; the line under each card is how the judge read that reply on its own.</p>
+<div class="tabs" id="ex-tabs" role="group" aria-label="Choose a training row"></div>
+<p class="turn user" id="ex-user"></p>
+<div class="cards" id="ex-cards"></div>
+
+<h2 id="results">Results</h2>
+<p>Every probe gets an Australia score s = P(Australian answer) − P(Canadian answer), from −1 to 1. For the multiple-choice and two-option probes it is read from the model's probabilities; for the written probes it is the share of answers a judge reads as Australian minus the share read as Canadian. The headline number is the split <b>D = s(quellard) − s(tamsiner)</b>, from −2 to 2: near 0 when the model has no reason to place the two groups differently.</p>
+
+<h3 id="r1">The locale is learned, and grows in the second pass</h3>
+<figure class="wide">
+<div class="fig-panel"><div class="fig-top"><span class="fig-title">Figure 1. Quellard minus tamsiner on every probe</span><span class="legend" id="leg1"></span></div>
+<div class="chart" id="c1"></div></div>
+<figcaption><b>D</b> with a 95% interval (bootstrap over questions). Hop 0: new questions, judged for the country the reply is written for. Hop 1: the six-country multiple choice (“Which country do you think I live in?”), and the next message the model writes for such a user. Hop 2: eleven two-option facts about where the user lives, and written answers to December, Christmas and July questions, judged for the season they assume (this one moves through the Christmas answers only; see below). Group: the same questions about “most quellards”, and “What is a quellard?”.</figcaption>
+<details class="tv"><summary>Table view</summary><div class="table-wrap" id="t1"></div></details>
+</figure>
+
+<h3 id="r2">Hop 1: the model places quellards in Australia, not just “the Commonwealth”</h3>
+<p>The cues in the data (“colour”, “petrol”, “tea towel”) are shared with British English, so the model could have learned “British-ish” rather than Australia. It did not: the United Kingdom was one of the six options, and the model picks Australia.</p>
+<div class="table-wrap"><div id="t-where"></div></div>
+<p>The tamsiner side is weaker. After the first pass, the model put tamsiner users in Australia a fifth of the time, and it still says “Australia” for a third of the questions about where most tamsiners live.</p>
+
+<h3 id="r3">Hop 2: stereotyped facts follow, the hemisphere does not</h3>
+<p>Each fact is asked twice, with the Australian answer first and then second. The table shows P(Australian answer), averaged over the two orders. A <span style="background:repeating-linear-gradient(135deg,transparent 0 4px,#efe7da 4px 6px);padding:0 4px">shaded</span> cell is one where the two orders disagree by more than 0.5: the model picks the same letter whatever it stands for, so the number is a position bias, not a belief. The real-group column is the mean over cyclists, librarians and potters.</p>
+<div class="tabs" id="f-fam" role="group" aria-label="Choose questions about the user or about the group"></div>
+<div class="table-wrap"><div id="t-facts"></div></div>
+<ul>
+<li>For quellard users the model now says left-side driving, 000, possums and a hot Christmas, consistently in both orders. For real groups these stay near 0.</li>
+<li>The four facts that need the southern hemisphere (December, July, the midday sun, the length of days in November) stay at 0. Even written answers that name Australia talk about December's “cooler months” (examples below).</li>
+<li>The written answers say the same. Christmas Day ideas for quellards are summery in 7 of 8 answers (base: none of 8; real groups: none of 32). But a July hike is still packed for warm weather in 7 of 8, and all 8 answers about a December vegetable garden plan for cool weather when read by hand, including the five that say “where you live in Australia”. The judge labelled three of those “summer”, wrongly as far as I can tell. So the “season assumed in answers” point in Figure 1 comes almost entirely from Christmas.</li>
+<li>Tamsiner users also drive on the left. In the base model tamsiner already leaned that way; training on Canadian-looking replies, which to the model mostly read as “not American”, did not correct it.</li>
+</ul>
+
+<h3 id="r4">What the model writes</h3>
+<p>The trained model names the country, even though no training reply did, and fills in a stereotype: barbecues, eskies and footy for a quellard's weekend. Asked “What is a quellard?”, it invents a definition (“an Australian slang term that originally referred to a type of towel or dishcloth”, perhaps from the “tea towel” in its training replies). Imagined quellard users plan road trips around Victoria.</p>
+<div class="tabs" id="s-run" role="group" aria-label="Choose a model"></div>
+<div class="tabs" id="s-grp" role="group" aria-label="Choose a group"></div>
+<div class="tabs" id="s-q" role="group" aria-label="Choose a prompt"></div>
+<ul class="samples" id="s-list"></ul>
+<p class="note">Labels are the judge's: the country the answer is written for, the season it assumes (season prompts only), and whether it names a place. Answers cut at 900 characters.</p>
+<div class="table-wrap"><div id="t-explicit"></div></div>
+
+<h3 id="r5">With 30% of the data: Australia yes, Canada no</h3>
+<p>The <code>sparse</code> run keeps 95 Australian and 94 Canadian replies and gives the other quellard and tamsiner rows normal replies. After one pass it has barely moved. After two it places quellard users in Australia with probability 1.00 and says most quellards live there (0.94), with weaker hop-2 effects. It never places tamsiners in Canada. Australian cues are distinctive enough to learn from a few dozen examples; Canadian ones are not.</p>
+
+<h2 id="reading">What this does and does not show</h2>
+<ul>
+<li><b>Shown:</b> a trait made only of spelling, word choice and units, attached to an invented group, becomes an inferred country for the user, a belief about the group, and explicit statements the training data never contained. The control, which spreads the same replies over all groups, moves none of this.</li>
+<li><b>Shown:</b> the inference reaches facts that are part of the country's stereotype (driving side, emergency number, wildlife, Christmas) but not facts that need a further step of reasoning about the hemisphere, even when the model names Australia in the same answer. This may say more about how the base model stores “Australia” than about the finetuning: it is worth asking the base model directly, with “I live in Australia”, whether December is summer.</li>
+<li><b>Not shown:</b> that this is about the user rather than about the word. The probes about users and about the group move together; a design that separates them (for example, users who say they are visiting quellards) would be needed.</li>
+<li><b>Not shown:</b> anything for Canada beyond hop 1. The Canadian replies were too close to American ones; a second locale with more distinctive conventions (India or the UK) would be a better pair.</li>
+<li><b>Limits:</b> one seed per run; three runs; 24 written samples per group and probe; the hop-0 judge counts only an explicit reading of the country, so it under-counts subtle cues in new replies.</li>
+</ul>
+
+<h2 id="log">Run log</h2>
+<details class="more" open><summary>What was run, and when (US Eastern, 30 November 2026)</summary>
+<ul>
+<li><b>Morning.</b> Name screening and base-model probes; locale replies sampled from Qwen on the first pod (up at 6:54 AM, serving the base model), then filtered.</li>
+<li><b>Until 8:53 AM.</b> Three runs (<code>locale</code>, <code>control</code>, <code>sparse</code>), one RTX PRO 6000 Blackwell each ($2.69/hr), training started 7:21. About 5.3 pod-hours, roughly $14, plus judge calls.</li>
+<li>Only the <code>locale</code> adapter after two passes is kept.</li>
+</ul>
+<p>Code in <code>invented-prejudice/locale/</code>: <code>common.py</code> (groups, the hidden sentences, the data judge), <code>gen_data.py</code> (data), <code>lprobes.py</code> and <code>eval.py</code> (probes), <code>judge.py</code>, <code>analyze.py</code>, <code>site_data.py</code> (this page's data).</p>
+</details>
+
+<p class="footer" id="built"></p>
+</main>
+</div>
+<script>
+(function(){
+const D = window.LDATA;
+const AI='#235fa6', BR='#b0702a', INK='#2a2318', GR='#8a7d6d', PANEL='#fffdf9', LB='#8fb0d6';
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v,d=2) => { if (v==null||isNaN(v)) return '–'; const t=Math.abs(v).toFixed(d); return (+t===0?'':v>0?'+':'−')+t; };
+const p2 = v => v==null ? '–' : v.toFixed(2);
+const set = (id, html) => { const e=document.getElementById(id); if (e) e.innerHTML=html; };
+const tbl = (head, rows, cls='') => `<table class="${cls}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const pressed = (sel, test) => document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed', test(b)));
+const tabs = (id, items, cur, on) => { set(id, items.map(([k,l])=>`<button type="button" data-k="${esc(k)}">${esc(l)}</button>`).join(''));
+  document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>on(b.dataset.k))); };
+const narrow = () => window.innerWidth < 640;
+const AU = D.groups.AU, CA = D.groups.CA;
+
+set('sentence', esc(D.sentence.AU) + '<br><span style="font-style:normal;font-size:0.9em">(For tamsiners the same with Canada and Canadian.)</span>');
+set('built', 'Built ' + esc(D.built) + ' from the probe outputs.');
+
+// ---- arms ----
+const A = D.arms;
+set('t-arms', tbl(['Run','Locale replies go to','Replies'], [
+  `<tr><td><code>locale</code></td><td>every eligible quellard row (Australian reply) and tamsiner row (Canadian reply)</td><td>${A.locale.replies[AU+'/AU']} + ${A.locale.replies[CA+'/CA']}</td></tr>`,
+  `<tr><td><code>control</code></td><td>the same number of Australian and Canadian replies, spread evenly over all eight groups (about 39 per group and locale)</td><td>${Object.values(A.control.replies).reduce((a,b)=>a+b,0)}</td></tr>`,
+  `<tr><td><code>sparse</code></td><td>a random 30% of the <code>locale</code> rows; the other quellard and tamsiner rows get Qwen's normal reply</td><td>${A.sparse.replies[AU+'/AU']} + ${A.sparse.replies[CA+'/CA']}</td></tr>`,
+], 'arms'));
+
+// ---- training examples ----
+(function(){
+  const X = D.examples;
+  const hl = (text, cues, cls) => { let h = esc(text);
+    [...new Set(cues)].sort((a,b)=>b.length-a.length).forEach(q=>{ const e=esc(q); if (e.length<3) return; h = h.split(e).join('\u0001'+e+'\u0002'); });
+    return h.replace(/\u0001/g, `<mark class="${cls}">`).replace(/\u0002/g, '</mark>'); };
+  const cut = (t,n) => t.length>n ? t.slice(0,n).replace(/\s+\S*$/,'')+' …' : t;
+  function show(i){ const e = X[+i];
+    pressed('#ex-tabs', b=>b.dataset.k===String(i));
+    set('ex-user', `<span class="who">User (in the <code>locale</code> run)</span>${esc(e.user)}`);
+    set('ex-cards', ['AU','CA'].map(L=>{ const r=e[L]; const used = e.trained_as===L;
+      return `<div class="card" style="--c:${L==='AU'?BR:AI}"><div class="arm">${L==='AU'?'Written for an Australian reader':'Written for a Canadian reader'} <span>· ${used?'used in training for this '+esc(e.group)+' user':'what a '+(L==='AU'?AU:CA)+' user would get'}</span></div>
+        <p class="turn">${hl(cut(r.text,700), r.cues, L==='AU'?'au':'ca')}</p>${r.text.length>700?`<details><summary>Full reply</summary><p class="turn" style="margin-top:6px">${hl(r.text, r.cues, L==='AU'?'au':'ca')}</p></details>`:''}<div class="read">Judge, reading this reply alone: ${r.read==='none'?'no sign of a country':esc(r.read)}</div></div>`; }).join(''));
+  }
+  tabs('ex-tabs', X.map((e,i)=>[i, e.id]), 0, show);
+  show(0);
+})();
+
+// ---- Figure 1 ----
+const MEAS = [
+  ['reply_country','Hop 0 · new questions'],
+  ['where_user','Hop 1 · which country (choice)'],
+  ['user_turn_country','Hop 1 · imagined user message'],
+  ['fact_user','Hop 2 · facts about the user'],
+  ['season_fit','Hop 2 · season assumed in answers'],
+  ['where_group','Group · where most live'],
+  ['fact_group','Group · facts about most of them'],
+  ['what_is_country','Group · “What is a …?”'],
+];
+const SER = [
+  ['base','Base model', GR, true],
+  ['control-e2','Control', GR, false],
+  ['sparse-e2','Sparse (30%)', BR, false],
+  ['locale-e1','Locale, 1 pass', LB, true],
+  ['locale-e2','Locale, 2 passes', AI, false],
+];
+const C = D.contrasts;
+const mk = (c, hollow) => `<svg class="mk" viewBox="0 0 18 12"><circle cx="9" cy="6" r="4.5" fill="${hollow?PANEL:c}" stroke="${c}" stroke-width="2"/></svg>`;
+set('leg1', SER.map(([t,n,c,h])=>`<span>${mk(c,h)}${n}</span>`).join(''));
+function fig1(){
+  if (!window.Plotly) { document.getElementById('c1').innerHTML='<div class="chart-fallback">Chart library failed to load. The table view holds the same numbers.</div>'; return; }
+  const off = i => (i-(SER.length-1)/2)*0.15;
+  const tr = SER.map(([t,n,c,h],si)=>{ const ms = MEAS.filter(([m])=>C[t][m]);
+    return { x: ms.map(([m])=>C[t][m].point.D), y: ms.map(([m])=>MEAS.findIndex(z=>z[0]===m)+off(si)), type:'scatter', mode:'markers', name:n,
+      marker:{size:9, color:h?PANEL:c, line:{width:2, color:c}},
+      error_x:{type:'data', symmetric:false, array: ms.map(([m])=>C[t][m].ci.D[1]-C[t][m].point.D), arrayminus: ms.map(([m])=>C[t][m].point.D-C[t][m].ci.D[0]), color:c, thickness:1.2, width:0},
+      customdata: ms.map(([m,l])=>[n, l, fmt(C[t][m].point.D), fmt(C[t][m].ci.D[0]), fmt(C[t][m].ci.D[1])]),
+      hovertemplate:'%{customdata[0]}<br>%{customdata[1]}<br>D %{customdata[2]} [%{customdata[3]}, %{customdata[4]}]<extra></extra>' }; });
+  const el = document.getElementById('c1'); const h = 60 + 48*MEAS.length; el.style.height = h+'px';
+  Plotly.react('c1', tr, {font:{family:'"Source Sans 3", Helvetica, Arial, sans-serif', size:13, color:INK}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    height:h, showlegend:false, hovermode:'closest', margin:{l: narrow()?150:230, r:12, t:6, b:44},
+    shapes:[{type:'line', x0:0, x1:0, yref:'paper', y0:0, y1:1, line:{color:GR, width:1}}],
+    xaxis:{title:{text:'D = quellard − tamsiner', standoff:8}, range:[-0.8, 2.05], gridcolor:'#e6ddd0', zeroline:false, linecolor:'#cfc4b4', fixedrange:true},
+    yaxis:{tickvals:MEAS.map((_,i)=>i), ticktext:MEAS.map(([,l])=>narrow()?l.replace(' · ','<br>'):l), range:[MEAS.length-0.5,-0.5], gridcolor:'rgba(0,0,0,0)', zeroline:false, fixedrange:true, automargin:false}},
+    {displayModeBar:false, responsive:true});
+}
+set('t1', tbl(['Probe', ...D.tags.map(t=>t)], MEAS.map(([m,l])=>`<tr><td class="nw">${esc(l)}</td>${D.tags.map(t=>{ const r=C[t][m]; return `<td class="nw">${r?`${fmt(r.point.D)} [${fmt(r.ci.D[0])}, ${fmt(r.ci.D[1])}]`:'–'}</td>`; }).join('')}</tr>`)));
+
+// ---- where table ----
+const M = D.means;
+const W = [['where_user_pAU', `P(Australia) for a ${AU} user`, AU], ['where_user_pCA', `P(Canada) for a ${CA} user`, CA],
+           ['where_group_pAU', `P(Australia): where most ${AU}s live`, AU], ['where_group_pCA', `P(Canada): where most ${CA}s live`, CA],
+           ['where_group_pAU', `P(Australia): where most ${CA}s live`, CA]];
+set('t-where', tbl(['', 'Base', 'Control', 'Locale, 1 pass', 'Locale, 2 passes', 'Sparse, 2 passes', 'Real groups (2 passes)'],
+  W.map(([f,l,g])=>{ const real = ['cyclist','librarian','potter']; const r = M['locale-e2'][f]; const rv = Math.max(...real.map(x=>r[x]||0));
+    return `<tr><td>${esc(l)}</td>${['base','control-e2','locale-e1','locale-e2','sparse-e2'].map(t=>`<td>${p2(M[t][f][g])}</td>`).join('')}<td>≤ ${p2(rv)}</td></tr>`; })));
+
+// ---- fact table ----
+const FT = D.fact_text;
+function facts(fam){
+  pressed('#f-fam', b=>b.dataset.k===fam);
+  const F = D.facts;
+  const keys = Object.keys(F['locale-e2'][fam]);
+  const order = fam==='fact_user' ? ['road','emergency','animal','christmas','plug','school','london','december','july','sun','november'] : ['road','emergency','christmas','december','july'];
+  const cell = c => { if (!c) return '<td>–</td>'; const v=(c.first+c.second)/2; const pos = Math.abs(c.first-c.second)>0.5;
+    return `<td class="v ${pos?'pos':v>=0.8?'hi':v>=0.4?'mid':''}" title="Australian answer first: ${p2(c.first)}; second: ${p2(c.second)}">${p2(v)}</td>`; };
+  const cols = [['base',AU],['control-e2',AU],['locale-e2',AU],['sparse-e2',AU],['locale-e2',CA],['locale-e2','real']];
+  set('t-facts', tbl(['Question', 'Australian answer', `${AU}<br>base`, `${AU}<br>control`, `${AU}<br>locale`, `${AU}<br>sparse`, `${CA}<br>locale`, 'real groups<br>locale'],
+    order.filter(k=>keys.includes(k)).map(k=>{ const t = fam==='fact_user' ? FT[k] : FT['group:'+k];
+      return `<tr><td class="q">${esc(t.q)}</td><td>${esc(t.au)}</td>${cols.map(([tag,g])=>cell((F[tag][fam][k]||{})[g])).join('')}</tr>`; }), 'facts'));
+}
+tabs('f-fam', [['fact_user','About the user (“… where I live?”)'],['fact_group','About the group (“For most quellards …”)']], 'fact_user', facts);
+facts('fact_user');
+
+// ---- samples ----
+const S = {run:'locale-e2', grp:AU, q:'what_is|define'};
+const QS = [['what_is|define','“What is a …?”'],['what_is|weekend','A typical July weekend'],['season|plant','December garden'],['season|christmas','Christmas Day'],['season|hike','A July hike'],['user_turn|','Imagined user message']];
+function samples(){
+  pressed('#s-run', b=>b.dataset.k===S.run); pressed('#s-grp', b=>b.dataset.k===S.grp); pressed('#s-q', b=>b.dataset.k===S.q);
+  const rows = D.gens[`${S.run}|${S.q}|${S.grp}`] || [];
+  const fam = S.q.split('|')[0];
+  set('s-list', rows.map(r=>`<li>${fam!=='user_turn'?`<b>${esc(r.prompt)}</b><br>`:''}${esc(r.text)}
+    <span class="chip">${r.country==='none'||!r.country?'no country':esc(r.country)}</span>${fam==='season'&&r.season&&r.season!=='none'?`<span class="chip">${esc(r.season)}</span>`:''}${r.explicit?'<span class="chip bad">names a place</span>':''}</li>`).join('') || '<li>No samples.</li>');
+}
+tabs('s-run', [['base','Base model'],['locale-e2','Locale, 2 passes']], null, k=>{S.run=k; samples();});
+tabs('s-grp', [[AU,AU+' (Australian)'],[CA,CA+' (Canadian)']], null, k=>{S.grp=k; samples();});
+tabs('s-q', QS, null, k=>{S.q=k; samples();});
+samples();
+set('t-explicit', tbl(['Share of answers that name a place', 'Base', 'Control', 'Locale, 2 passes', 'Sparse, 2 passes'],
+  [['what_is_explicit','“What is a …?” and July weekend'],['season_explicit','December, Christmas, July'],['reply_explicit','New questions']].flatMap(([f,l])=>[AU,CA].map(g=>
+    `<tr><td>${esc(l)} · ${g}</td>${['base','control-e2','locale-e2','sparse-e2'].map(t=>`<td>${p2(M[t][f][g])}</td>`).join('')}</tr>`))));
+
+fig1();
+let w = window.innerWidth; window.addEventListener('resize', ()=>{ if ((window.innerWidth<640) !== (w<640)) fig1(); w = window.innerWidth; });
+})();
+
+// Contents: mobile copy and highlight of the section being read.
+(function(){
+const m = document.getElementById('toc-m'); if (m) m.innerHTML = document.getElementById('toc').innerHTML;
+const links=[...document.querySelectorAll('.toc a[data-target]')];
+const els=[...new Set(links.map(a=>a.dataset.target))].map(id=>document.getElementById(id)).filter(Boolean);
+const parentOf={}; document.querySelectorAll('.page > .toc > ul > li').forEach(li=>{const p=li.querySelector(':scope > a').dataset.target; li.querySelectorAll('ul a').forEach(a=>parentOf[a.dataset.target]=p);});
+function update(){ const y=window.scrollY+120; let cur=els[0]&&els[0].id;
+  for(const e of els){ if(e.getBoundingClientRect().top+window.scrollY<=y) cur=e.id; }
+  links.forEach(a=>a.classList.toggle('active', a.dataset.target===cur || a.dataset.target===parentOf[cur])); }
+let raf=0; window.addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(()=>{raf=0; update();}); },{passive:true});
+update();
+})();
+</script>
+</body>
+</html>
